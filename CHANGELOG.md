@@ -1,5 +1,9 @@
 [Full Changelog & Previous Releases](https://github.com/keyboardturner/Mute/releases)
 
+# 0.0.5
+
+Added Forever LFG / Who List muted icon indicators and tooltips
+
 # 0.0.4
 
 12.1.7 toc update
