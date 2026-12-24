@@ -166,7 +166,36 @@ local function UpdateTooltip(tooltip, resultID)
 	tooltip:SetHeight(tooltip:GetHeight() + text:GetStringHeight() + 8);
 end
 
-local rowHooked, tooltipHooked = false, false;
+-- who list
+local function AddWhoTooltipLine(row)
+	if not row.MuteName then return; end
+	if GameTooltip:GetOwner() ~= row or not GameTooltip:IsShown() then
+		GameTooltip:SetOwner(row, "ANCHOR_LEFT");
+		GameTooltip:SetText(row.MuteName);
+	end
+	GameTooltip:AddLine(L["PlayerIsMuted"], RED_FONT_COLOR.r, RED_FONT_COLOR.g, RED_FONT_COLOR.b);
+	GameTooltip:Show();
+end
+
+local function UpdateWhoRow(row, elementData)
+	if row.MuteIcon then row.MuteIcon:Hide(); end
+	row.MuteName = nil;
+
+	local name = elementData and elementData.info and elementData.info.fullName;
+	if not IsMutedName(name) then return; end
+	row.MuteName = name;
+
+	if not row.MuteIcon then
+		row.MuteIcon = CreateIcon(row);
+		row:HookScript("OnEnter", AddWhoTooltipLine);
+	end
+
+	row.MuteIcon:ClearAllPoints();
+	row.MuteIcon:SetPoint("LEFT", row.Name, "LEFT", row.Name:GetStringWidth() + ICON_SPACING, 0);
+	row.MuteIcon:Show();
+end
+
+local rowHooked, tooltipHooked, whoHooked = false, false, false;
 local function TryHook()
 	if not rowHooked and type(LFGBrowseSearchEntry_Update) == "function" then
 		hooksecurefunc("LFGBrowseSearchEntry_Update", UpdateRow);
@@ -175,6 +204,14 @@ local function TryHook()
 	if not tooltipHooked and type(LFGBrowseSearchEntryTooltip_UpdateAndShow) == "function" then
 		hooksecurefunc("LFGBrowseSearchEntryTooltip_UpdateAndShow", UpdateTooltip);
 		tooltipHooked = true;
+	end
+
+	if not whoHooked and LFGWhoListFrame then
+		LFGWhoListFrame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnInitializedFrame, function(_, row, elementData)
+			UpdateWhoRow(row, elementData);
+		end, Mute);
+		LFGWhoListFrame.ScrollBox:ForEachFrame(UpdateWhoRow);
+		whoHooked = true;
 	end
 end
 
@@ -187,6 +224,9 @@ hooksecurefunc(Mute, "OnMuteListChanged", function()
 		refreshQueued = false;
 		if rowHooked and LFGBrowseFrame and LFGBrowseFrame:IsVisible() then
 			LFGBrowseFrame.ScrollBox:ForEachFrame(UpdateRow);
+		end
+		if whoHooked then
+			LFGWhoListFrame.ScrollBox:ForEachFrame(UpdateWhoRow);
 		end
 	end);
 end);
