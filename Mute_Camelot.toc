@@ -49,3 +49,4 @@ Muter.lua
 Watcher.lua
 TermUI.lua
 MuteUI.lua
+LFGMute.lua
